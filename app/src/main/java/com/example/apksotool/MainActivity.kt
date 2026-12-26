@@ -29,9 +29,11 @@ class Sym(val name: String, val off: Int, val size: Int, val addr: Long) {
 }
 
 class MainActivity : Activity() {
-    private lateinit var out: TextView
+    private lateinit var apkPathText: TextView
+    private lateinit var outputPathText: TextView
+    private lateinit var statusText: TextView
     private lateinit var search: EditText
-    private lateinit var list: ListView
+    private lateinit var funcList: ListView
     private var apk: File? = null
     private var soBytes: ByteArray? = null
     private var all = listOf<Sym>()
@@ -43,27 +45,25 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24) }
-        fun btn(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }
-        root.addView(btn("1. APK चुनें") { pick(1) })
-        root.addView(btn("2. APK डिकोड करें") { decodeApk() })
-        root.addView(btn("3. Rebuild + Sign") { rebuildApk() })
-        root.addView(btn("4. .so चुनें") { pick(2) })
-        search = EditText(this).apply { hint = "फंक्शन खोजें" }
-        root.addView(search)
-        list = ListView(this)
-        root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
-        out = TextView(this).apply { setTextIsSelectable(true) }
-        val sv = ScrollView(this).apply { addView(out) }
-        root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(root)
+        setContentView(R.layout.activity_main)
+
+        apkPathText = findViewById(R.id.apkPathText)
+        outputPathText = findViewById(R.id.outputPathText)
+        statusText = findViewById(R.id.statusText)
+        search = findViewById(R.id.search)
+        funcList = findViewById(R.id.funcList)
+
+        findViewById<Button>(R.id.btnSelect).setOnClickListener { pick(1) }
+        findViewById<Button>(R.id.btnDecode).setOnClickListener { decodeApk() }
+        findViewById<Button>(R.id.btnFix).setOnClickListener { rebuildApk() }
+        findViewById<Button>(R.id.btnSo).setOnClickListener { pick(2) }
 
         search.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) = refresh()
             override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
             override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
         })
-        list.setOnItemClickListener { _, _, i, _ -> disasm(shown[i]) }
+        funcList.setOnItemClickListener { _, _, i, _ -> disasm(shown[i]) }
     }
 
     private fun pick(code: Int) {
@@ -76,19 +76,19 @@ class MainActivity : Activity() {
         val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
         if (req == 1) {
             apk = File(cacheDir, "input.apk").also { it.writeBytes(bytes) }
-            log("APK चुना गया: ${bytes.size} bytes")
+            apkPathText.text = "input.apk (${bytes.size} bytes)"
         } else {
             soBytes = bytes
             all = parseElf(bytes)
             refresh()
-            log(".so लोड हुआ, ${all.size} फंक्शन मिले")
+            status(".so लोड हुआ, ${all.size} फंक्शन मिले")
         }
     }
 
-    private fun log(s: String) = runOnUiThread { out.text = s }
+    private fun status(s: String) = runOnUiThread { statusText.text = s }
 
     private fun bg(f: () -> Unit) = Thread {
-        try { f() } catch (e: Throwable) { log("Error: ${e}") }
+        try { f() } catch (e: Throwable) { status("Error: ${e}") }
     }.start()
 
     private fun config(): Config {
@@ -100,24 +100,26 @@ class MainActivity : Activity() {
     }
 
     private fun decodeApk() {
-        val a = apk ?: return log("पहले APK चुनें")
+        val a = apk ?: return status("पहले APK चुनें")
         bg {
-            log("डिकोड हो रहा है...")
+            status("डिकोड हो रहा है...")
             work.mkdirs()
             ApkDecoder(config(), ExtFile(a)).decode(decoded)
-            log("डिकोड हो गया:\n${decoded.absolutePath}\nअब smali या resources में बदलाव करें।")
+            runOnUiThread { outputPathText.text = "Output: ${decoded.absolutePath}" }
+            status("डिकोड हो गया:\n${decoded.absolutePath}")
         }
     }
 
     private fun rebuildApk() {
         bg {
-            if (!decoded.exists()) return@bg log("पहले डिकोड करें")
-            log("Rebuild हो रहा है...")
+            if (!decoded.exists()) return@bg status("पहले डिकोड करें")
+            status("Rebuild हो रहा है...")
             val unsigned = File(work, "unsigned.apk")
             ApkBuilder(config(), ExtFile(decoded)).build(unsigned)
-            log("Sign हो रहा है...")
+            status("Sign हो रहा है...")
             sign(unsigned, rebuilt)
-            log("तैयार:\n${rebuilt.absolutePath}")
+            runOnUiThread { outputPathText.text = "Output: ${rebuilt.absolutePath}" }
+            status("तैयार:\n${rebuilt.absolutePath}")
         }
     }
 
@@ -140,10 +142,9 @@ class MainActivity : Activity() {
     private fun refresh() {
         val q = search.text.toString().trim()
         shown = if (q.isEmpty()) all.take(500) else all.filter { it.name.contains(q, true) }.take(500)
-        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, shown)
+        funcList.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, shown)
     }
 
-    // सिर्फ ARM64, little-endian ELF64
     private fun parseElf(d: ByteArray): List<Sym> {
         val bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN)
         val shoff = bb.getLong(0x28).toInt()
@@ -179,11 +180,18 @@ class MainActivity : Activity() {
     private fun disasm(s: Sym) {
         val d = soBytes ?: return
         val code = d.copyOfRange(s.off, minOf(s.off + s.size, d.size))
-        val cs = Capstone(Capstone.CS_ARCH_ARM64, Capstone.CS_MODE_ARM)
         val sb = StringBuilder("${s.name}\n\n")
-        for (i in cs.disasm(code, s.addr)) {
-            sb.append(String.format("%08x  %s %s\n", i.address, i.mnemonic, i.opStr))
+        try {
+            val cs = Capstone(Capstone.CS_ARCH_ARM64, Capstone.CS_MODE_ARM)
+            for (i in cs.disasm(code, s.addr)) {
+                sb.append(String.format("%08x  %s %s\n", i.address, i.mnemonic, i.opStr))
+            }
+        } catch (e: Throwable) {
+            sb.append("Disassembler error: $e\n\nRaw bytes:\n")
+            code.toList().chunked(4).forEachIndexed { n, w ->
+                sb.append(String.format("%08x  %s\n", s.addr + n * 4, w.joinToString(" ") { String.format("%02x", it) }))
+            }
         }
-        out.text = sb.toString()
+        statusText.text = sb.toString()
     }
 }
