@@ -94,8 +94,8 @@ class MainActivity : Activity() {
     private fun config(): Config {
         val c = Config.getDefaultConfig()
         c.forceDelete = true
-        c.useAapt2 = true
-        c.aaptBinary = File(applicationInfo.nativeLibraryDir, "libaapt2.so")
+        c.aaptVersion = 2
+        c.aaptPath = File(applicationInfo.nativeLibraryDir, "libaapt2.so").absolutePath
         return c
     }
 
@@ -104,7 +104,7 @@ class MainActivity : Activity() {
         bg {
             log("डिकोड हो रहा है...")
             work.mkdirs()
-            ApkDecoder(a, config()).decode(decoded)
+            ApkDecoder(config(), ExtFile(a)).decode(decoded)
             log("डिकोड हो गया:\n${decoded.absolutePath}\nअब smali या resources में बदलाव करें।")
         }
     }
@@ -114,7 +114,7 @@ class MainActivity : Activity() {
             if (!decoded.exists()) return@bg log("पहले डिकोड करें")
             log("Rebuild हो रहा है...")
             val unsigned = File(work, "unsigned.apk")
-            ApkBuilder(ExtFile(decoded), config()).build(unsigned)
+            ApkBuilder(config(), ExtFile(decoded)).build(unsigned)
             log("Sign हो रहा है...")
             sign(unsigned, rebuilt)
             log("तैयार:\n${rebuilt.absolutePath}")
