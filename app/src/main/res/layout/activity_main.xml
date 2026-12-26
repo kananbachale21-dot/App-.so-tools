@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/bg">
+<LinearLayout
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="20dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="20dp">
+        <TextView android:layout_width="44dp" android:layout_height="44dp"
+            android:background="@drawable/bg_gradient_button" android:gravity="center"
+            android:text="AS" android:textColor="#FFFFFF" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginStart="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="ApkSoTool" android:textColor="@color/text_dark" android:textSize="18sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="APK और .so टूल" android:textColor="@color/text_gray" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="APK Repair &amp; Analyzer" android:textColor="@color/text_dark"
+        android:textSize="30sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Decode • Rebuild • Sign • .so Reader" android:textColor="@color/text_gray"
+        android:textSize="13sp" android:layout_marginTop="6dp" android:layout_marginBottom="20dp" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card" android:padding="18dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="14dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="SELECTED APK" android:textColor="@color/text_gray" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:id="@+id/apkPathText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="कोई APK चुना नहीं" android:textColor="@color/text_dark" android:textSize="14sp" />
+            </LinearLayout>
+            <Button android:id="@+id/btnSelect" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="SELECT" android:background="@drawable/bg_select" android:textColor="@color/text_dark"
+                android:paddingHorizontal="16dp" android:textAllCaps="true" android:elevation="0dp" />
+        </LinearLayout>
+
+        <Button android:id="@+id/btnDecode" android:layout_width="match_parent" android:layout_height="52dp"
+            android:text="DECODE APK" android:background="@drawable/bg_select" android:textColor="@color/text_dark"
+            android:layout_marginBottom="10dp" android:elevation="0dp" />
+
+        <Button android:id="@+id/btnFix" android:layout_width="match_parent" android:layout_height="56dp"
+            android:text="REBUILD + SIGN" android:background="@drawable/bg_gradient_button" android:textColor="#FFFFFF"
+            android:textStyle="bold" android:elevation="0dp" />
+
+        <TextView android:id="@+id/outputPathText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Output: /storage/emulated/0/Android/data/..." android:textColor="@color/text_gray"
+            android:textSize="12sp" android:gravity="center" android:layout_marginTop="14dp" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card" android:padding="18dp"
+        android:layout_marginTop="16dp">
+        <Button android:id="@+id/btnSo" android:layout_width="match_parent" android:layout_height="52dp"
+            android:text=".SO चुनें" android:background="@drawable/bg_select" android:textColor="@color/text_dark"
+            android:layout_marginBottom="12dp" android:elevation="0dp" />
+        <EditText android:id="@+id/search" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="फंक्शन खोजें" android:background="@drawable/bg_select" android:padding="12dp" />
+        <ListView android:id="@+id/funcList" android:layout_width="match_parent" android:layout_height="300dp"
+            android:layout_marginTop="10dp" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/text_dark" android:textSize="13sp" android:padding="16dp"
+        android:textIsSelectable="true" />
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Made with ♥" android:textColor="@color/text_gray" android:textSize="12sp"
+        android:gravity="center" android:layout_marginTop="10dp" />
+
+</LinearLayout>
+</ScrollView>
